@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Brute Force String Matching</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --code-bg: #f9fafb;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Plus Jakarta Sans', sans-serif;
+
+      /* section accent colours */
+      --sim-color:   #7c3aed;
+      --code-color:  #0891b2;
+      --steps-color: #d97706;
+      --tc-color:    #dc2626;
+
+      --match:        #15803d;
+      --match-bg:     #dcfce7;
+      --match-border: #86efac;
+      --mismatch:        #b91c1c;
+      --mismatch-bg:     #fee2e2;
+      --mismatch-border: #fca5a5;
+      --window-bg:     #fef9c3;
+      --window-border: #fcd34d;
+    }
+
+    body {
+      background: #fff;
+      color: var(--text);
+      font-family: var(--sans);
+      padding: 2.5rem 1rem 5rem;
+      line-height: 1.6;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* ─── PAGE HEADER ─── */
+    .page-header {
+      text-align: center;
+      margin-bottom: 3.5rem;
+      padding-bottom: 2rem;
+      border-bottom: 3px solid var(--text);
+    }
+    .page-header h1 {
+      font-family: var(--mono);
+      font-size: clamp(1.3rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .page-header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.4rem;
+    }
+
+    /* ─── SECTION HEADINGS ─── */
+    .sec-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.6rem;
+    }
+    .sec-heading .badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .sec-heading h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .sec-heading::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      border-radius: 2px;
+      opacity: 0.25;
+    }
+
+    /* colour variants */
+    .sim-sec   .badge { background: var(--sim-color); }
+    .sim-sec   h2    { color: var(--sim-color); }
+    .sim-sec::after  { background: var(--sim-color); }
+
+    .code-sec  .badge { background: var(--code-color); }
+    .code-sec  h2    { color: var(--code-color); }
+    .code-sec::after { background: var(--code-color); }
+
+    .steps-sec .badge { background: var(--steps-color); }
+    .steps-sec h2    { color: var(--steps-color); }
+    .steps-sec::after{ background: var(--steps-color); }
+
+    .tc-sec    .badge { background: var(--tc-color); }
+    .tc-sec    h2    { color: var(--tc-color); }
+    .tc-sec::after   { background: var(--tc-color); }
+
+    section { margin-bottom: 3.5rem; }
+
+    /* ─── SIMULATION ─── */
+    .vis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .vis-grid label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .vis-grid input {
+      width: 100%;
+      padding: 0.55rem 0.8rem;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      background: var(--code-bg);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .vis-grid input:focus { border-color: var(--sim-color); }
+
+    .btn-row { display: flex; gap: 0.6rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    button {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.5rem 1.1rem;
+      border: 2px solid currentColor;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.15s, color 0.15s;
+    }
+    button:hover { filter: brightness(0.92); }
+    #startBtn  { color: var(--sim-color);   border-color: var(--sim-color);   }
+    #startBtn:hover  { background: var(--sim-color);   color: #fff; }
+    #stepBtn   { color: var(--code-color);  border-color: var(--code-color);  }
+    #stepBtn:hover   { background: var(--code-color);  color: #fff; }
+    #autoBtn   { color: var(--steps-color); border-color: var(--steps-color); }
+    #autoBtn:hover   { background: var(--steps-color); color: #fff; }
+    #resetBtn  { color: var(--muted);       border-color: var(--border);      }
+    #resetBtn:hover  { background: var(--border); color: var(--text); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; filter: none; }
+
+    .vis-stage {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 1.4rem 1.2rem 1rem;
+      background: #fff;
+      min-height: 9rem;
+      overflow-x: auto;
+    }
+
+    .idx-row, .str-row {
+      display: flex;
+      align-items: center;
+      gap: 0px;
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+    .row-lbl {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      width: 2.4rem;
+      flex-shrink: 0;
+    }
+    .ch-wrap { display: flex; gap: 3px; }
+    .ch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.1rem;
+      height: 2.1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      background: #fff;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+      flex-shrink: 0;
+    }
+    .idx-ch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.1rem;
+      height: 1.1rem;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+    .ch.win     { background: var(--window-bg);   border-color: var(--window-border); }
+    .ch.matched { background: var(--match-bg);     border-color: var(--match-border);  color: var(--match);    font-weight: 700; }
+    .ch.mismat  { background: var(--mismatch-bg);  border-color: var(--mismatch-border); color: var(--mismatch); }
+    .ch.found   { background: var(--match-bg);     border-color: var(--match);          color: var(--match);    font-weight: 700; }
+
+    .pat-offset { transition: margin-left 0.25s ease; }
+
+    .legend {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      margin-top: 0.8rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+    .leg-item { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
+    .leg-dot {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+      border: 1.5px solid;
+      flex-shrink: 0;
+    }
+
+    .status-bar {
+      margin-top: 0.9rem;
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: var(--code-bg);
+      min-height: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .status-bar.ok   { background: var(--match-bg);    border-color: var(--match-border);    color: var(--match);    font-weight: 700; }
+    .status-bar.fail { background: var(--mismatch-bg); border-color: var(--mismatch-border); color: var(--mismatch); font-weight: 700; }
+
+    .badge-count {
+      display: inline-block;
+      background: var(--sim-color);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    /* ─── CODE BLOCK ─── */
+    .code-card {
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 0;
+    }
+    .code-card .code-bar {
+      background: #1e293b;
+      padding: 0.55rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .code-card .code-bar span { color: var(--code-color); font-weight: 700; }
+    .code-card pre {
+      margin: 0;
+      padding: 1.3rem 1.4rem;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.85;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+    .ck  { color: #7dd3fc; font-weight: 700; }   /* keyword */
+    .cf  { color: #c084fc; }                      /* function */
+    .cn  { color: #fb923c; }                      /* number/var */
+    .cs  { color: #86efac; }                      /* string */
+    .cc  { color: #64748b; font-style: italic; }  /* comment */
+    .co  { color: #fde68a; }                      /* operator */
+
+    /* ─── STEPS LOG ─── */
+    .steps-log {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      max-height: 340px;
+      overflow-y: auto;
+      background: #fff;
+    }
+    .step-item {
+      display: flex;
+      gap: 0.8rem;
+      align-items: flex-start;
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      animation: fadeIn 0.25s ease;
+    }
+    .step-item:last-child { border-bottom: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity:1; transform:none; } }
+    .step-num {
+      background: var(--steps-color);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      min-width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-match { color: var(--match); }
+    .step-miss  { color: var(--mismatch); }
+    .step-found { color: var(--sim-color); font-weight: 700; }
+    .step-done  { color: var(--muted); }
+    .empty-steps {
+      padding: 1.5rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* ─── TIME COMPLEXITY ─── */
+    .tc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      margin-bottom: 1.5rem;
+    }
+    .tc-table th {
+      text-align: left;
+      padding: 0.7rem 1rem;
+      font-weight: 700;
+      background: #fff1f2;
+      color: var(--tc-color);
+      border-bottom: 2px solid #fecaca;
+    }
+    .tc-table td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .tc-table tr:nth-child(even) td { background: #fff5f5; }
+    .bigo { color: var(--tc-color); font-weight: 700; }
+
+    .deriv-box {
+      border: 2px solid #fecaca;
+      border-radius: 10px;
+      padding: 1.3rem 1.5rem;
+      background: #fff1f2;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 2;
+    }
+    .deriv-box .eq { color: var(--tc-color); font-weight: 700; }
+    .deriv-box p { margin-bottom: 0.15rem; }
+    .deriv-box .deriv-title {
+      font-weight: 800;
+      color: var(--tc-color);
+      font-size: 0.9rem;
+      margin-bottom: 0.6rem;
+      letter-spacing: -0.01em;
+    }
+
+    hr.divider {
+      border: none;
+      border-top: 2px dashed var(--border);
+      margin: 3rem 0;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="page-header">
+    <h1>Brute Force String Matching</h1>
+    <p>Interactive visualiser · Code · Step log · Time complexity</p>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 1 — SIMULATION
+  ══════════════════════════════════════════ -->
+  <section>
+    <div class="sec-heading sim-sec">
+      <span class="badge">01</span>
+      <h2>Simulation</h2>
+    </div>
+
+    <div class="vis-grid">
+      <div>
+        <label>Text &nbsp;T</label>
+        <input type="text" id="textInput" value="ABCABDABC" maxlength="28"/>
+      </div>
+      <div>
+        <label>Pattern &nbsp;P</label>
+        <input type="text" id="patInput" value="ABD" maxlength="14"/>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="startBtn" onclick="startVis()">▶ Run</button>
+      <button id="stepBtn" onclick="step()" disabled>Step →</button>
+      <button id="autoBtn" onclick="toggleAuto()" disabled>⚡ Auto</button>
+      <button id="resetBtn" onclick="resetVis()">↺ Reset</button>
+    </div>
+
+    <div class="vis-stage">
+      <div class="idx-row">
+        <div class="row-lbl"></div>
+        <div class="ch-wrap" id="indexRow"></div>
+      </div>
+      <div class="str-row">
+        <div class="row-lbl">T :</div>
+        <div class="ch-wrap" id="textChars"></div>
+      </div>
+      <div class="str-row" id="patternWrapper" style="display:none;">
+        <div class="row-lbl">P :</div>
+        <div class="ch-wrap pat-offset" id="patChars"></div>
+      </div>
+
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--window-bg);border-color:var(--window-border)"></div>Current window</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--match-bg);border-color:var(--match-border)"></div>Match</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--mismatch-bg);border-color:var(--mismatch-border)"></div>Mismatch</div>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">Enter text &amp; pattern, then press Run.</div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 2 — CODE
+  ══════════════════════════════════════════ -->
+  <section>
+    <div class="sec-heading code-sec">
+      <span class="badge">02</span>
+      <h2>Code (JavaScript)</h2>
+    </div>
+
+    <div class="code-card">
+      <div class="code-bar">
+        <span>bruteForceStringMatch.js</span>
+        &nbsp;·&nbsp; JavaScript
+      </div>
+      <pre><span class="cc">/**
+ * Brute Force String Matching
+ * @param {string} T - text array of length n
+ * @param {string} P - pattern array of length m
+ * @returns {number} index of first match, or -1
+ */</span>
+<span class="ck">function</span> <span class="cf">bruteForceStringMatch</span>(<span class="cn">T</span>, <span class="cn">P</span>) {
+  <span class="ck">const</span> <span class="cn">n</span> <span class="co">=</span> <span class="cn">T</span>.length<span class="co">;</span>          <span class="cc">// length of text</span>
+  <span class="ck">const</span> <span class="cn">m</span> <span class="co">=</span> <span class="cn">P</span>.length<span class="co">;</span>          <span class="cc">// length of pattern</span>
+
+  <span class="ck">for</span> (<span class="ck">let</span> <span class="cn">i</span> <span class="co">=</span> <span class="cn">0</span><span class="co">;</span> <span class="cn">i</span> <span class="co">&lt;=</span> <span class="cn">n</span> <span class="co">-</span> <span class="cn">m</span><span class="co">;</span> <span class="cn">i</span><span class="co">++</span>) {    <span class="cc">// slide window over text</span>
+    <span class="ck">let</span> <span class="cn">j</span> <span class="co">=</span> <span class="cn">0</span><span class="co">;</span>
+
+    <span class="ck">while</span> (<span class="cn">j</span> <span class="co">&lt;</span> <span class="cn">m</span> <span class="co">&amp;&amp;</span> <span class="cn">P</span>[<span class="cn">j</span>] <span class="co">===</span> <span class="cn">T</span>[<span class="cn">i</span> <span class="co">+</span> <span class="cn">j</span>]) {  <span class="cc">// compare char-by-char</span>
+      <span class="cn">j</span><span class="co">++;</span>
+    }
+
+    <span class="ck">if</span> (<span class="cn">j</span> <span class="co">===</span> <span class="cn">m</span>) <span class="ck">return</span> <span class="cn">i</span><span class="co">;</span>     <span class="cc">// full match found at index i</span>
+  }
+
+  <span class="ck">return</span> <span class="co">-</span><span class="cn">1</span><span class="co">;</span>                     <span class="cc">// pattern not found</span>
+}</pre>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 3 — HOW IT RUNS (STEP LOG)
+  ══════════════════════════════════════════ -->
+  <section>
+    <div class="sec-heading steps-sec">
+      <span class="badge">03</span>
+      <h2>How It Runs — Step Log</h2>
+    </div>
+
+    <div class="steps-log" id="stepsLog">
+      <div class="empty-steps">Run the simulation above to see step-by-step execution here.</div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══════════════════════════════════════════
+       SECTION 4 — TIME COMPLEXITY
+  ══════════════════════════════════════════ -->
+  <section>
+    <div class="sec-heading tc-sec">
+      <span class="badge">04</span>
+      <h2>Time Complexity</h2>
+    </div>
+
+    <table class="tc-table">
+      <thead>
+        <tr>
+          <th>Case</th>
+          <th>When it happens</th>
+          <th>Comparisons</th>
+          <th>Complexity</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Best</strong></td>
+          <td>Pattern matches at position 0, or first char always mismatches</td>
+          <td>m &nbsp;or&nbsp; n − m + 1</td>
+          <td class="bigo">Ω(m) / Ω(n)</td>
+        </tr>
+        <tr>
+          <td><strong>Average</strong></td>
+          <td>Random text over large alphabet — early mismatch each shift</td>
+          <td>≈ n</td>
+          <td class="bigo">Θ(n)</td>
+        </tr>
+        <tr>
+          <td><strong>Worst</strong></td>
+          <td>T = "aaa…a", P = "aa…ab" — almost-match every shift</td>
+          <td>m × (n − m + 1)</td>
+          <td class="bigo">O(mn) = O(n²)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="deriv-box">
+      <div class="deriv-title">📐 Derivation</div>
+      <p>• Outer <code>for</code> loop iterates &nbsp;<span class="eq">n − m + 1</span>&nbsp; times &nbsp;(i = 0 → n − m)</p>
+      <p>• Inner <code>while</code> runs at most &nbsp;<span class="eq">m</span>&nbsp; comparisons per shift</p>
+      <p>• Worst-case total &nbsp;= &nbsp;<span class="eq">(n − m + 1) × m</span></p>
+      <p>• When m ≪ n &nbsp;→ &nbsp;<span class="eq">≈ n · m</span></p>
+      <p>• When m ≈ n/2 &nbsp;→ &nbsp;<span class="eq">≈ n²/4 &nbsp;⟹ &nbsp;O(n²)</span></p>
+      <p>• Space complexity: &nbsp;<span class="eq">O(1)</span> &nbsp;— no auxiliary data structures needed</p>
+    </div>
+  </section>
+
+</div><!-- /container -->
+
+<script>
+  /* ── State ── */
+  let T='', P='', n=0, m=0;
+  let i=0, j=0, done=false, found=false;
+  let totalComparisons=0, stepCount=0;
+  let autoTimer=null;
+  const CH = 2.1*16 + 3; // px per cell (rem→px approx)
+
+  /* ── Helpers ── */
+  function $(id){ return document.getElementById(id); }
+
+  function renderIndex(){
+    const el=$('indexRow'); el.innerHTML='';
+    for(let k=0;k<T.length;k++){
+      const s=document.createElement('span');
+      s.className='idx-ch'; s.textContent=k; el.appendChild(s);
+    }
+  }
+
+  function renderStr(id, str, hl){
+    const el=$(id); el.innerHTML='';
+    for(let k=0;k<str.length;k++){
+      const s=document.createElement('span');
+      s.className='ch'; if(hl&&hl[k]) s.classList.add(hl[k]);
+      s.textContent=str[k]; el.appendChild(s);
+    }
+  }
+
+  function setPatOffset(shift){
+    $('patChars').style.marginLeft=(shift*(2.1*16+3))+'px';
+  }
+
+  function addStep(cls, text){
+    const log=$('stepsLog');
+    if(log.querySelector('.empty-steps')) log.innerHTML='';
+    stepCount++;
+    const div=document.createElement('div');
+    div.className='step-item';
+    div.innerHTML=`<span class="step-num">${stepCount}</span><span class="${cls}">${text}</span>`;
+    log.appendChild(div);
+    log.scrollTop=log.scrollHeight;
+  }
+
+  function setStatus(cls, html){
+    const sb=$('statusBar');
+    sb.className='status-bar'+(cls?' '+cls:'');
+    sb.innerHTML=html;
+  }
+
+  /* ── Controls ── */
+  function startVis(){
+    T=$('textInput').value.toUpperCase();
+    P=$('patInput').value.toUpperCase();
+    n=T.length; m=P.length;
+    if(!T||!P||m>n){ setStatus('','⚠ Pattern length must be ≤ text length.'); return; }
+    i=0;j=0;done=false;found=false;totalComparisons=0;stepCount=0;
+    $('stepsLog').innerHTML='<div class="empty-steps">Steps will appear here as you run.</div>';
+    $('startBtn').disabled=true;
+    $('stepBtn').disabled=false;
+    $('autoBtn').disabled=false;
+    $('patternWrapper').style.display='';
+    renderIndex();
+    renderStr('textChars',T,null);
+    renderStr('patChars',P,null);
+    setPatOffset(0);
+    setStatus('',`Ready — n=${n}, m=${m}, window slides i = 0 → ${n-m}`);
+    addStep('step-done',`Start: Text="${T}", Pattern="${P}", n=${n}, m=${m}`);
+  }
+
+  function step(){
+    if(done) return;
+    const tHL={}, pHL={};
+    for(let k=i;k<i+m&&k<n;k++) tHL[k]='win';
+
+    totalComparisons++;
+    const ti=i+j;
+
+    if(P[j]===T[ti]){
+      for(let k=0;k<=j;k++){ tHL[i+k]='matched'; pHL[k]='matched'; }
+      renderStr('textChars',T,tHL); renderStr('patChars',P,pHL); setPatOffset(i);
+      addStep('step-match',`i=${i}, j=${j} → P[${j}]='${P[j]}' = T[${ti}]='${T[ti]}' ✓ match`);
+      j++;
+      if(j===m){
+        for(let k=i;k<i+m;k++) tHL[k]='found';
+        renderStr('textChars',T,tHL);
+        for(let k=0;k<m;k++) pHL[k]='matched';
+        renderStr('patChars',P,pHL);
+        setStatus('ok',`✔ Pattern found at index <strong>${i}</strong> &nbsp;|&nbsp; <span class="badge-count">Comparisons: ${totalComparisons}</span>`);
+        addStep('step-found',`✔ Full match! Pattern found at index i=${i}. Total comparisons: ${totalComparisons}`);
+        done=true; found=true; finishVis(); return;
+      }
+      setStatus('',`i=${i}, j=${j-1}: match ✓ — advancing j &nbsp;<span class="badge-count">Cmp: ${totalComparisons}</span>`);
+    } else {
+      tHL[ti]='mismat'; pHL[j]='mismat';
+      renderStr('textChars',T,tHL); renderStr('patChars',P,pHL); setPatOffset(i);
+      addStep('step-miss',`i=${i}, j=${j} → P[${j}]='${P[j]}' ≠ T[${ti}]='${T[ti]}' ✗ mismatch — shift i`);
+      setStatus('',`i=${i}, j=${j}: mismatch ✗ — shifting &nbsp;<span class="badge-count">Cmp: ${totalComparisons}</span>`);
+      i++; j=0;
+      if(i>n-m){
+        done=true;
+        setStatus('fail',`✘ Pattern not found. &nbsp;<span class="badge-count">Total comparisons: ${totalComparisons}</span>`);
+        addStep('step-done',`✘ Search exhausted. Pattern not found. Total comparisons: ${totalComparisons}`);
+        finishVis(); return;
+      }
+      setPatOffset(i);
+    }
+  }
+
+  function toggleAuto(){
+    if(autoTimer){
+      clearInterval(autoTimer); autoTimer=null;
+      $('autoBtn').textContent='⚡ Auto';
+    } else {
+      $('autoBtn').textContent='⏸ Pause';
+      autoTimer=setInterval(()=>{ if(done){ clearInterval(autoTimer); autoTimer=null; $('autoBtn').textContent='⚡ Auto'; } else step(); },480);
+    }
+  }
+
+  function finishVis(){
+    $('stepBtn').disabled=true; $('autoBtn').disabled=true;
+    if(autoTimer){ clearInterval(autoTimer); autoTimer=null; }
+    $('autoBtn').textContent='⚡ Auto';
+  }
+
+  function resetVis(){
+    finishVis(); done=false; found=false; i=0; j=0; totalComparisons=0; stepCount=0;
+    $('startBtn').disabled=false; $('stepBtn').disabled=true; $('autoBtn').disabled=true;
+    $('textChars').innerHTML=''; $('patChars').innerHTML=''; $('indexRow').innerHTML='';
+    $('patternWrapper').style.display='none';
+    $('stepsLog').innerHTML='<div class="empty-steps">Run the simulation above to see step-by-step execution here.</div>';
+    setStatus('','Enter text &amp; pattern, then press Run.');
+  }
+</script>
+</body>
+</html>
